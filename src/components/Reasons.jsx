@@ -1,59 +1,59 @@
+
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-/* ------------------------------------------------------------------
-   EDIT THESE: swap in your own words, inside jokes and memories.
-   Each reason lights up one star of a heart-shaped constellation.
-------------------------------------------------------------------- */
+/* Reasons why I love you */
+
 const reasons = [
   {
     title: "Your smile",
     message:
-      "It fixes bad days without even trying. I catch myself doing things just to see it.",
+      "Your smile is honestly my favourite sight. It has this magical way of making my bad days better. SO KEEP SMILLING. I love seeing you happy, and your smile is the best proof of that.",
   },
   {
     title: "Your heart",
     message:
-      "You care quietly and completely. People are better off for knowing you, and I am too.",
+      "I love the person you are from the inside. Your kindness, your care, your little gestures and the way you make people feel special. You have a beautiful heart, and I feel lucky to know it.",
   },
   {
-    title: "The little things",
+    title: "Your ridiculously attractive physique 😉",
     message:
-      "The texts, the small favours, the way you remember details. You never think they matter. They do.",
+      "Okay, let's be honest... how am I supposed to ignore that handsome face and that absolutely unfair physique of yours? You're seriously distracting, and I am not even trying to hide it. 😂❤️",
   },
   {
-    title: "How you make me feel",
+    title: "Your laugh",
     message:
-      "Calm, safe, and a little silly. I can be exactly myself with you.",
+      "I love hearing you laugh. Especially when you're laughing so hard that you can't even explain what's funny. I hope I get to be a reason behind that laugh, again and again.",
   },
   {
-    title: "Our ordinary days",
+    title: "Your ambition",
     message:
-      "Nothing fancy needed. A walk, some food, your company. That's my favourite kind of day.",
+      "I love how much you are capable of and the person you are becoming. I want to see you achieve every single dream you have. I'll always be your biggest cheerleader, celebrating every little and big success.",
   },
   {
-    title: "You, just as you are",
+    title: "Your everything",
     message:
-      "Not a perfect version of you. The real one, who I'd choose again every single time.",
+      "And last, but definitely not least... EVERYTHING about you. Your smile, your flaws, your habits, your silly moods, your little imperfections, even the things that annoy me sometimes. I honestly can't count all the things I love about you. There are simply too many. And every day, I find another little reason to fall for you. ❤️",
   },
 ];
 
-/* Heart outline, drawn star to star (viewBox 0 0 200 190) */
+/* Heart constellation */
+
 const stars = [
-  { x: 100, y: 168 }, // bottom tip
-  { x: 34, y: 100 }, // left
-  { x: 58, y: 44 }, // left lobe
-  { x: 100, y: 74 }, // centre dip
-  { x: 142, y: 44 }, // right lobe
-  { x: 166, y: 100 }, // right
+  { x: 100, y: 168 },
+  { x: 34, y: 100 },
+  { x: 58, y: 44 },
+  { x: 100, y: 74 },
+  { x: 142, y: 44 },
+  { x: 166, y: 100 },
 ];
 
 function Reasons({ onContinue, name = "my favourite person" }) {
   const [current, setCurrent] = useState(0);
+
   const last = reasons.length - 1;
   const finished = current === last;
 
-  // background twinkle stars (generated once)
   const sky = useMemo(
     () =>
       Array.from({ length: 70 }, (_, i) => ({
@@ -68,11 +68,16 @@ function Reasons({ onContinue, name = "my favourite person" }) {
   );
 
   const handleNext = () => {
-    if (!finished) setCurrent((c) => c + 1);
-    else onContinue?.();
+    if (!finished) {
+      setCurrent((c) => c + 1);
+    } else {
+      onContinue?.();
+    }
   };
 
-  const handleBack = () => setCurrent((c) => Math.max(0, c - 1));
+  const handleBack = () => {
+    setCurrent((c) => Math.max(0, c - 1));
+  };
 
   return (
     <>
@@ -86,8 +91,10 @@ function Reasons({ onContinue, name = "my favourite person" }) {
           --gold: #f6d9a0;
           --ink: #f7efe6;
           --mist: #b9aecb;
+
           position: relative;
           min-height: 100vh;
+          min-height: 100dvh;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -95,22 +102,43 @@ function Reasons({ onContinue, name = "my favourite person" }) {
           overflow: hidden;
           color: var(--ink);
           font-family: "Fraunces", Georgia, serif;
+
           background:
-            radial-gradient(ellipse 70% 50% at 50% 105%, rgba(255,143,171,.28), transparent 70%),
-            radial-gradient(ellipse 80% 60% at 50% 0%, var(--dusk), transparent 70%),
+            radial-gradient(
+              ellipse 70% 50% at 50% 105%,
+              rgba(255,143,171,.28),
+              transparent 70%
+            ),
+            radial-gradient(
+              ellipse 80% 60% at 50% 0%,
+              var(--dusk),
+              transparent 70%
+            ),
             var(--night);
         }
 
-        .rs-sky { position: absolute; inset: 0; pointer-events: none; }
+        .rs-sky {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+        }
+
         .rs-dot {
           position: absolute;
           border-radius: 50%;
           background: #fff;
           animation: rs-twinkle ease-in-out infinite;
         }
+
         @keyframes rs-twinkle {
-          0%, 100% { opacity: .15; transform: scale(.8); }
-          50%      { opacity: .9;  transform: scale(1.2); }
+          0%, 100% {
+            opacity: .15;
+            transform: scale(.8);
+          }
+          50% {
+            opacity: .9;
+            transform: scale(1.2);
+          }
         }
 
         .rs-inner {
@@ -146,7 +174,12 @@ function Reasons({ onContinue, name = "my favourite person" }) {
           margin: 10px 0 6px;
           overflow: visible;
         }
-        .rs-star-hit { cursor: pointer; outline: none; }
+
+        .rs-star-hit {
+          cursor: pointer;
+          outline: none;
+        }
+
         .rs-star-hit:focus-visible circle.rs-ring {
           stroke: var(--gold);
           stroke-width: 1.5;
@@ -161,7 +194,8 @@ function Reasons({ onContinue, name = "my favourite person" }) {
 
         .rs-title {
           font-weight: 500;
-          font-size: clamp(30px, 6vw, 40px);
+          font-size: clamp(28px, 6vw, 40px);
+          line-height: 1.2;
           margin: 2px 0 12px;
           color: var(--ink);
         }
@@ -169,7 +203,7 @@ function Reasons({ onContinue, name = "my favourite person" }) {
         .rs-message {
           font-weight: 300;
           font-size: 17px;
-          line-height: 1.8;
+          line-height: 1.7;
           color: var(--mist);
           max-width: 400px;
           margin: 0 auto;
@@ -191,17 +225,32 @@ function Reasons({ onContinue, name = "my favourite person" }) {
           border-radius: 999px;
           cursor: pointer;
           border: 1px solid transparent;
-          transition: transform .2s ease, box-shadow .3s ease, background .3s ease;
+          transition:
+            transform .2s ease,
+            box-shadow .3s ease,
+            background .3s ease;
         }
-        .rs-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+        .rs-btn:focus-visible {
+          outline: 2px solid var(--gold);
+          outline-offset: 3px;
+        }
 
         .rs-next {
           color: #2a1130;
           font-weight: 500;
-          background: linear-gradient(135deg, var(--gold), var(--rose));
+          background: linear-gradient(
+            135deg,
+            var(--gold),
+            var(--rose)
+          );
           box-shadow: 0 8px 28px rgba(255,143,171,.3);
         }
-        .rs-next:hover { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(255,143,171,.45); }
+
+        .rs-next:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 12px 34px rgba(255,143,171,.45);
+        }
 
         .rs-back {
           background: transparent;
@@ -209,19 +258,54 @@ function Reasons({ onContinue, name = "my favourite person" }) {
           border-color: rgba(185,174,203,.35);
           padding: 14px 22px;
         }
-        .rs-back:hover { color: var(--ink); border-color: var(--mist); }
-        .rs-back[disabled] { opacity: 0; pointer-events: none; }
+
+        .rs-back:hover {
+          color: var(--ink);
+          border-color: var(--mist);
+        }
+
+        .rs-back:disabled {
+          opacity: 0;
+          pointer-events: none;
+        }
 
         @media (max-width: 480px) {
-          .rs-message { font-size: 16px; min-height: 140px; }
+          .rs {
+            padding: 28px 18px;
+          }
+
+          .rs-message {
+            font-size: 16px;
+            line-height: 1.65;
+            min-height: 145px;
+          }
+
+          .rs-title {
+            font-size: 30px;
+          }
+
+          .rs-actions {
+            gap: 8px;
+          }
+
+          .rs-btn {
+            padding: 13px 22px;
+            font-size: 15px;
+          }
         }
+
         @media (prefers-reduced-motion: reduce) {
-          .rs-dot { animation: none; opacity: .5; }
+          .rs-dot {
+            animation: none;
+            opacity: .5;
+          }
         }
       `}</style>
 
       <section className="rs">
-        {/* twinkling sky */}
+
+        {/* Twinkling sky */}
+
         <div className="rs-sky" aria-hidden="true">
           {sky.map((s) => (
             <span
@@ -240,18 +324,25 @@ function Reasons({ onContinue, name = "my favourite person" }) {
         </div>
 
         <div className="rs-inner">
+
+          {/* Heading */}
+
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1 }}
           >
-            <div className="rs-hand">for {name}</div>
+            <div className="rs-hand">
+              for {name}
+            </div>
+
             <h1 className="rs-heading">
               I looked up, and every star spelled out a reason.
             </h1>
           </motion.div>
 
-          {/* heart constellation */}
+          {/* Heart constellation */}
+
           <svg
             className="rs-heart"
             viewBox="0 0 200 190"
@@ -259,29 +350,49 @@ function Reasons({ onContinue, name = "my favourite person" }) {
             aria-label="Heart constellation. Each star is one reason."
           >
             <defs>
-              <filter id="rs-glow" x="-100%" y="-100%" width="300%" height="300%">
-                <feGaussianBlur stdDeviation="4" result="b" />
+              <filter
+                id="rs-glow"
+                x="-100%"
+                y="-100%"
+                width="300%"
+                height="300%"
+              >
+                <feGaussianBlur
+                  stdDeviation="4"
+                  result="b"
+                />
                 <feMerge>
                   <feMergeNode in="b" />
                   <feMergeNode in="SourceGraphic" />
                 </feMerge>
               </filter>
-              <linearGradient id="rs-line" x1="0" y1="0" x2="1" y2="1">
+
+              <linearGradient
+                id="rs-line"
+                x1="0"
+                y1="0"
+                x2="1"
+                y2="1"
+              >
                 <stop offset="0" stopColor="#f6d9a0" />
                 <stop offset="1" stopColor="#ff8fab" />
               </linearGradient>
             </defs>
 
-            {/* soft heart fill when complete */}
+            {/* Heart fill */}
+
             <motion.path
               d={`M ${stars.map((s) => `${s.x} ${s.y}`).join(" L ")} Z`}
               fill="rgba(255,143,171,.16)"
               initial={false}
-              animate={{ opacity: finished ? 1 : 0 }}
+              animate={{
+                opacity: finished ? 1 : 0,
+              }}
               transition={{ duration: 1.2 }}
             />
 
-            {/* lines between lit stars */}
+            {/* Connecting lines */}
+
             {stars.slice(1).map((s, i) => (
               <motion.line
                 key={`l${i}`}
@@ -297,11 +408,15 @@ function Reasons({ onContinue, name = "my favourite person" }) {
                   pathLength: current >= i + 1 ? 1 : 0,
                   opacity: current >= i + 1 ? 0.9 : 0,
                 }}
-                transition={{ duration: 0.8, ease: "easeInOut" }}
+                transition={{
+                  duration: 0.8,
+                  ease: "easeInOut",
+                }}
               />
             ))}
 
-            {/* closing line back to the tip */}
+            {/* Closing line */}
+
             <motion.line
               x1={stars[last].x}
               y1={stars[last].y}
@@ -311,14 +426,22 @@ function Reasons({ onContinue, name = "my favourite person" }) {
               strokeWidth="1.6"
               strokeLinecap="round"
               initial={false}
-              animate={{ pathLength: finished ? 1 : 0, opacity: finished ? 0.9 : 0 }}
-              transition={{ duration: 0.9, delay: finished ? 0.7 : 0 }}
+              animate={{
+                pathLength: finished ? 1 : 0,
+                opacity: finished ? 0.9 : 0,
+              }}
+              transition={{
+                duration: 0.9,
+                delay: finished ? 0.7 : 0,
+              }}
             />
 
-            {/* the stars */}
+            {/* Stars */}
+
             {stars.map((s, i) => {
               const lit = i <= current;
               const active = i === current;
+
               return (
                 <g
                   key={i}
@@ -334,7 +457,15 @@ function Reasons({ onContinue, name = "my favourite person" }) {
                     }
                   }}
                 >
-                  <circle className="rs-ring" cx={s.x} cy={s.y} r="13" fill="transparent" stroke="transparent" />
+                  <circle
+                    className="rs-ring"
+                    cx={s.x}
+                    cy={s.y}
+                    r="13"
+                    fill="transparent"
+                    stroke="transparent"
+                  />
+
                   {active && (
                     <motion.circle
                       cx={s.x}
@@ -343,10 +474,18 @@ function Reasons({ onContinue, name = "my favourite person" }) {
                       fill="none"
                       stroke="#f6d9a0"
                       strokeWidth="1"
-                      animate={{ r: [6, 14], opacity: [0.8, 0] }}
-                      transition={{ duration: 2, repeat: Infinity, ease: "easeOut" }}
+                      animate={{
+                        r: [6, 14],
+                        opacity: [0.8, 0],
+                      }}
+                      transition={{
+                        duration: 2,
+                        repeat: Infinity,
+                        ease: "easeOut",
+                      }}
                     />
                   )}
+
                   <motion.circle
                     cx={s.x}
                     cy={s.y}
@@ -363,36 +502,68 @@ function Reasons({ onContinue, name = "my favourite person" }) {
             })}
           </svg>
 
+          {/* Counter */}
+
           <div className="rs-count">
             reason {current + 1} of {reasons.length}
           </div>
 
+          {/* Current reason */}
+
           <AnimatePresence mode="wait">
             <motion.div
               key={current}
-              initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -10, filter: "blur(6px)" }}
+              initial={{
+                opacity: 0,
+                y: 14,
+                filter: "blur(6px)",
+              }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                filter: "blur(0px)",
+              }}
+              exit={{
+                opacity: 0,
+                y: -10,
+                filter: "blur(6px)",
+              }}
               transition={{ duration: 0.45 }}
               aria-live="polite"
             >
-              <h2 className="rs-title">{reasons[current].title}</h2>
-              <p className="rs-message">{reasons[current].message}</p>
+              <h2 className="rs-title">
+                {reasons[current].title}
+              </h2>
+
+              <p className="rs-message">
+                {reasons[current].message}
+              </p>
             </motion.div>
           </AnimatePresence>
 
+          {/* Navigation */}
+
           <div className="rs-actions">
             <button
+              type="button"
               className="rs-btn rs-back"
               onClick={handleBack}
               disabled={current === 0}
             >
               Back
             </button>
-            <button className="rs-btn rs-next" onClick={handleNext}>
-              {finished ? "Open your birthday wish" : "Light the next star"}
+
+            <button
+              type="button"
+              className="rs-btn rs-next"
+              onClick={handleNext}
+            >
+              {finished
+                ? "Open your birthday wish"
+                : "Light the next star"}
             </button>
           </div>
+
         </div>
       </section>
     </>

@@ -10,14 +10,14 @@ import { useEffect, useMemo, useState } from "react";
  */
 
 const DEFAULT_MESSAGES = [
-  "Connecting the stars",
-  "Writing your name in the sky",
+  "A thousand feelings, one little surprise",
+  "Making this moment unforgettable",
   "Happy birthday",
 ];
 
 function Loader({
   onComplete,
-  name = "My Love",
+  name = "ROSHAN",
   duration = 7500,
   messages = DEFAULT_MESSAGES,
 }) {
