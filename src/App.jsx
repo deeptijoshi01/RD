@@ -1,5 +1,5 @@
-import { useState, useCallback, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "framer-motion";
 
 import Loader from "./components/Loader";
 import Welcome from "./components/Welcome";
@@ -7,6 +7,8 @@ import Apology from "./components/Apology";
 import Letter from "./components/Letter";
 import Reasons from "./components/Reasons";
 import Gift from "./components/Gift";
+import useIsMobile from "./hooks/useIsMobile";
+import createSeededRandom from "./utils/createSeededRandom";
 
 import "./App.css";
 
@@ -80,19 +82,47 @@ const FP_CSS = `
 .fp-heart{display:inline-block;color:#ff6ec7;animation:fpHeart 1.1s ease-in-out infinite}
 @keyframes fpHeart{0%,100%{transform:scale(1)}20%{transform:scale(1.5)}40%{transform:scale(1.1)}60%{transform:scale(1.5)}}
 
-@media(max-width:600px){.fp-card{padding:40px 22px}.fp-msg p{font-size:1.05rem}.fp-blob{opacity:.28}}
+@media(max-width:600px){
+  .fp-card{padding:40px 22px;background:rgba(255,255,255,.075);backdrop-filter:none;-webkit-backdrop-filter:none;animation:fpBob 8s ease-in-out infinite;box-shadow:0 18px 48px rgba(0,0,0,.38)}
+  .fp-msg p{font-size:1.05rem}
+  .fp-blob{opacity:.24;filter:none;animation:none}
+  .fp-small{animation:none}
+  .fp-title{animation:none;text-shadow:0 0 14px rgba(255,110,199,.35)}
+  .fp-letter span{animation-duration:3.6s}
+  .fp-btn{animation:none;box-shadow:0 8px 22px rgba(125,92,255,.34)}
+  .fp-cake path{filter:none!important}
+  .fp-confetti{touch-action:manipulation}
+}
+@media(prefers-reduced-motion:reduce){
+  .fp-page *, .fp-page *::before, .fp-page *::after{animation:none!important;transition-duration:.01ms!important}
+  .fp-card{backdrop-filter:none;-webkit-backdrop-filter:none}
+}
 `;
 
 /* ---------- particle engine: confetti + fireworks ---------- */
-const fx = { parts: [], running: false, canvas: null };
+const fx = {
+  parts: [],
+  running: false,
+  canvas: null,
+  context: null,
+  frameId: 0,
+  lastFrameTime: 0,
+  mobile: false,
+};
 
-function fxLoop() {
+function fxLoop(timestamp) {
   const c = fx.canvas;
-  if (!c) {
+  const ctx = fx.context;
+  if (!c || !ctx) {
     fx.running = false;
+    fx.frameId = 0;
     return;
   }
-  const ctx = c.getContext("2d");
+  if (fx.mobile && timestamp - fx.lastFrameTime < 32) {
+    fx.frameId = requestAnimationFrame(fxLoop);
+    return;
+  }
+  fx.lastFrameTime = timestamp;
   ctx.clearRect(0, 0, c.width, c.height);
   fx.parts.forEach((p) => {
     p.vy += p.g;
@@ -110,38 +140,52 @@ function fxLoop() {
     if (p.shape === "rect") {
       ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
     } else {
-      ctx.shadowBlur = 10;
-      ctx.shadowColor = p.color;
+      ctx.shadowBlur = fx.mobile ? 0 : 10;
+      if (!fx.mobile) ctx.shadowColor = p.color;
       ctx.beginPath();
       ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
   });
-  fx.parts = fx.parts.filter((p) => p.life > 0 && p.y < c.height + 40);
-  if (fx.parts.length) requestAnimationFrame(fxLoop);
+  let alive = 0;
+  for (const particle of fx.parts) {
+    if (particle.life > 0 && particle.y < c.height + 40) {
+      fx.parts[alive] = particle;
+      alive += 1;
+    }
+  }
+  fx.parts.length = alive;
+  if (fx.parts.length) fx.frameId = requestAnimationFrame(fxLoop);
   else {
     ctx.clearRect(0, 0, c.width, c.height);
     fx.running = false;
+    fx.frameId = 0;
   }
 }
 
-function fxStart(canvas) {
+function fxStart(canvas, mobile) {
   fx.canvas = canvas;
+  fx.mobile = mobile;
   if (canvas.width !== window.innerWidth) canvas.width = window.innerWidth;
   if (canvas.height !== window.innerHeight) canvas.height = window.innerHeight;
+  fx.context = canvas.getContext("2d");
+  if (!fx.context) return false;
   if (!fx.running) {
     fx.running = true;
-    requestAnimationFrame(fxLoop);
+    fx.lastFrameTime = 0;
+    fx.frameId = requestAnimationFrame(fxLoop);
   }
+  return true;
 }
 
 const pick = () => FP_PALETTE[Math.floor(Math.random() * FP_PALETTE.length)];
 
-function fireConfetti(canvas) {
-  fxStart(canvas);
+function fireConfetti(canvas, mobile) {
+  if (!fxStart(canvas, mobile)) return;
   [0.2, 0.5, 0.8].forEach((f) => {
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < (mobile ? 30 : 80); i++) {
+      if (mobile && fx.parts.length >= 220) return;
       fx.parts.push({
         x: canvas.width * f,
         y: canvas.height * 0.78,
@@ -161,12 +205,14 @@ function fireConfetti(canvas) {
   });
 }
 
-function fireFirework(canvas, x, y) {
-  fxStart(canvas);
+function fireFirework(canvas, x, y, mobile) {
+  if (!fxStart(canvas, mobile)) return;
   const color = pick();
   const alt = pick();
-  for (let i = 0; i < 70; i++) {
-    const a = (Math.PI * 2 * i) / 70;
+  const particleCount = mobile ? 26 : 70;
+  for (let i = 0; i < particleCount; i++) {
+    if (mobile && fx.parts.length >= 220) break;
+    const a = (Math.PI * 2 * i) / particleCount;
     const s = Math.random() * 5 + 2;
     fx.parts.push({
       x,
@@ -186,18 +232,51 @@ function fireFirework(canvas, x, y) {
   }
 }
 
-function celebrate(canvas) {
+function celebrate(canvas, mobile, reducedMotion, timers) {
   if (!canvas) return;
-  fireConfetti(canvas);
-  [350, 800, 1300].forEach((t) =>
-    setTimeout(() => {
+  if (reducedMotion) {
+    if (fx.frameId) cancelAnimationFrame(fx.frameId);
+    fx.parts = [];
+    fx.running = false;
+    fx.frameId = 0;
+    fx.canvas = null;
+    fx.context = null;
+    if (canvas.width !== window.innerWidth) canvas.width = window.innerWidth;
+    if (canvas.height !== window.innerHeight) canvas.height = window.innerHeight;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < 18; i++) {
+      context.fillStyle = pick();
+      context.globalAlpha = 0.8;
+      context.fillRect(
+        (canvas.width * (i + 1)) / 19,
+        canvas.height * (0.18 + (i % 4) * 0.13),
+        5,
+        3
+      );
+    }
+    context.globalAlpha = 1;
+    const timer = setTimeout(() => {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      timers.delete(timer);
+    }, 700);
+    timers.add(timer);
+    return;
+  }
+  fireConfetti(canvas, mobile);
+  [350, 800, 1300].forEach((t) => {
+    const timer = setTimeout(() => {
+      timers.delete(timer);
       fireFirework(
         canvas,
         window.innerWidth * (0.15 + Math.random() * 0.7),
-        window.innerHeight * (0.15 + Math.random() * 0.35)
+        window.innerHeight * (0.15 + Math.random() * 0.35),
+        mobile
       );
-    }, t)
-  );
+    }, t);
+    timers.add(timer);
+  });
 }
 
 /* ---------- typewriter ---------- */
@@ -221,7 +300,7 @@ function Typewriter({ text, start, onDone, speed = 28 }) {
 }
 
 /* ---------- cake ---------- */
-function Cake({ blown }) {
+function Cake({ blown, mobile, reducedMotion }) {
   const candleColors = ["#7df9ff", "#ffd36e", "#ff9bd6"];
   return (
     <svg viewBox="0 0 240 220" className="fp-cake" aria-hidden>
@@ -242,8 +321,17 @@ function Cake({ blown }) {
               d={`M${x} 40 q-8 10 0 20 q8 -10 0 -20z`}
               fill="#ffd36e"
               style={{ transformOrigin: `${x}px 58px`, filter: "drop-shadow(0 0 8px #ffb347)" }}
-              animate={{ scaleY: [1, 1.2, 0.95, 1.12, 1], rotate: [-3, 3, -2, 2, -3] }}
-              transition={{ duration: 0.9 + i * 0.15, repeat: Infinity }}
+              animate={
+                reducedMotion
+                  ? { scaleY: 1, rotate: 0 }
+                  : mobile
+                    ? { scaleY: [1, 1.12, 1], rotate: [-2, 2, -2] }
+                    : { scaleY: [1, 1.2, 0.95, 1.12, 1], rotate: [-3, 3, -2, 2, -3] }
+              }
+              transition={{
+                duration: mobile ? 1.35 + i * 0.12 : 0.9 + i * 0.15,
+                repeat: reducedMotion ? 0 : Infinity,
+              }}
             />
           ) : (
             <motion.circle
@@ -270,55 +358,88 @@ function FinalPage() {
   const [lineIndex, setLineIndex] = useState(0);
   const [allDone, setAllDone] = useState(false);
   const canvasRef = useRef(null);
+  const blowTimerRef = useRef(null);
+  const celebrationTimersRef = useRef(new Set());
+  const mobile = useIsMobile();
+  const reducedMotion = useReducedMotion();
 
-  const stars = useRef(
-    Array.from({ length: 45 }, () => ({
-      left: Math.random() * 100,
-      top: Math.random() * 100,
-      delay: Math.random() * 3,
-      dur: 2 + Math.random() * 3,
-    }))
-  ).current;
+  const stars = useMemo(
+    () => {
+      const random = createSeededRandom(17);
+      return Array.from({ length: mobile ? 24 : 45 }, () => ({
+        left: random() * 100,
+        top: random() * 100,
+        delay: random() * 3,
+        dur: 2 + random() * 3,
+      }));
+    },
+    [mobile]
+  );
 
-  const sparkles = useRef(
-    Array.from({ length: 20 }, () => ({
-      left: Math.random() * 100,
-      top: Math.random() * 100,
-      size: Math.random() * 12 + 8,
-      delay: Math.random() * 4,
-      dur: Math.random() * 3 + 3,
-      color: FP_PALETTE[Math.floor(Math.random() * 4)],
-    }))
-  ).current;
+  const sparkles = useMemo(
+    () => {
+      const random = createSeededRandom(31);
+      return Array.from({ length: mobile ? 8 : 20 }, () => ({
+        left: random() * 100,
+        top: random() * 100,
+        size: random() * 12 + 8,
+        delay: random() * 4,
+        dur: random() * 3 + 3,
+        color: FP_PALETTE[Math.floor(random() * 4)],
+      }));
+    },
+    [mobile]
+  );
 
-  const balloons = useRef(
-    Array.from({ length: 9 }, (_, i) => ({
-      left: 4 + i * 11 + Math.random() * 4,
-      size: 38 + Math.random() * 26,
-      delay: Math.random() * 6,
-      dur: 11 + Math.random() * 8,
-      color: BALLOON_COLORS[i % BALLOON_COLORS.length],
-    }))
-  ).current;
+  const balloons = useMemo(
+    () => {
+      const random = createSeededRandom(47);
+      return Array.from({ length: mobile ? 5 : 9 }, (_, i) => ({
+        left: 4 + i * 11 + random() * 4,
+        size: 38 + random() * 26,
+        delay: random() * 6,
+        dur: 11 + random() * 8,
+        color: BALLOON_COLORS[i % BALLOON_COLORS.length],
+      }));
+    },
+    [mobile]
+  );
 
   const blow = (e) => {
     e.stopPropagation();
+    if (phase !== "cake") return;
     setPhase("blown");
-    setTimeout(() => {
-      celebrate(canvasRef.current);
+    blowTimerRef.current = setTimeout(() => {
+      celebrate(canvasRef.current, mobile, reducedMotion, celebrationTimersRef.current);
       setPhase("message");
-    }, 1200);
+    }, reducedMotion ? 250 : mobile ? 900 : 1200);
   };
 
   const replay = (e) => {
     e.stopPropagation();
-    celebrate(canvasRef.current);
+    celebrate(canvasRef.current, mobile, reducedMotion, celebrationTimersRef.current);
   };
 
   // click anywhere = little firework
   const burst = (e) => {
-    if (canvasRef.current) fireFirework(canvasRef.current, e.clientX, e.clientY);
+    if (canvasRef.current && !reducedMotion) {
+      fireFirework(canvasRef.current, e.clientX, e.clientY, mobile);
+    }
   };
+
+  useEffect(
+    () => () => {
+      clearTimeout(blowTimerRef.current);
+      celebrationTimersRef.current.forEach(clearTimeout);
+      if (fx.frameId) cancelAnimationFrame(fx.frameId);
+      fx.parts = [];
+      fx.running = false;
+      fx.frameId = 0;
+      fx.canvas = null;
+      fx.context = null;
+    },
+    []
+  );
 
   const handleLineDone = useCallback(() => {
     setLineIndex((i) => {
@@ -356,8 +477,18 @@ function FinalPage() {
           key={i}
           className="fp-sparkle"
           style={{ left: `${s.left}%`, top: `${s.top}%`, fontSize: s.size, color: s.color }}
-          animate={{ y: [0, -34, 0], opacity: [0.15, 0.9, 0.15], rotate: [0, 180, 360] }}
-          transition={{ duration: s.dur, delay: s.delay, repeat: Infinity }}
+          animate={
+            reducedMotion
+              ? { opacity: 0.45 }
+              : mobile
+                ? { opacity: [0.2, 0.75, 0.2] }
+                : { y: [0, -34, 0], opacity: [0.15, 0.9, 0.15], rotate: [0, 180, 360] }
+          }
+          transition={{
+            duration: mobile ? s.dur * 1.4 : s.dur,
+            delay: s.delay,
+            repeat: reducedMotion ? 0 : Infinity,
+          }}
         >
           ✦
         </motion.span>
@@ -386,18 +517,24 @@ function FinalPage() {
           <motion.div
             key="cake"
             className="fp-wrap"
-            initial={{ opacity: 0, y: -80, scale: 0.8 }}
+            initial={reducedMotion ? false : mobile ? { opacity: 0, y: -16, scale: 0.98 } : { opacity: 0, y: -80, scale: 0.8 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.1, filter: "blur(8px)" }}
-            transition={{ type: "spring", stiffness: 120, damping: 12 }}
+            exit={mobile ? { opacity: 0, scale: 1.03 } : { opacity: 0, scale: 1.1, filter: "blur(8px)" }}
+            transition={mobile ? { duration: 0.35 } : { type: "spring", stiffness: 120, damping: 12 }}
           >
             <div className="fp-card">
               <span className="fp-small">ONE LAST THING</span>
               <motion.div
-                animate={{ y: [0, -8, 0], rotate: [-1.5, 1.5, -1.5] }}
-                transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
+                animate={
+                  reducedMotion
+                    ? { y: 0, rotate: 0 }
+                    : mobile
+                      ? { y: [0, -3, 0] }
+                      : { y: [0, -8, 0], rotate: [-1.5, 1.5, -1.5] }
+                }
+                transition={{ duration: mobile ? 5 : 3.5, repeat: reducedMotion ? 0 : Infinity, ease: "easeInOut" }}
               >
-                <Cake blown={phase === "blown"} />
+                <Cake blown={phase === "blown"} mobile={mobile} reducedMotion={reducedMotion} />
               </motion.div>
               <p className="fp-hint">
                 {phase === "cake" ? "Make a wish… then blow the candles" : "✨ Wish made ✨"}
@@ -405,8 +542,8 @@ function FinalPage() {
               {phase === "cake" && (
                 <motion.button
                   className="fp-btn"
-                  whileHover={{ scale: 1.08 }}
-                  whileTap={{ scale: 0.93 }}
+                  whileHover={mobile ? undefined : { scale: 1.08 }}
+                  whileTap={reducedMotion ? undefined : { scale: 0.93 }}
                   onClick={blow}
                 >
                   Blow the candles 🎂
@@ -418,9 +555,9 @@ function FinalPage() {
           <motion.div
             key="msg"
             className="fp-wrap"
-            initial={{ opacity: 0, y: 60, scale: 0.9, rotateX: 25 }}
+            initial={reducedMotion ? false : mobile ? { opacity: 0, y: 12 } : { opacity: 0, y: 60, scale: 0.9, rotateX: 25 }}
             animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
-            transition={{ type: "spring", stiffness: 90, damping: 14 }}
+            transition={mobile ? { duration: 0.4 } : { type: "spring", stiffness: 90, damping: 14 }}
           >
             <div className="fp-card">
               <motion.span
@@ -437,12 +574,13 @@ function FinalPage() {
                   <motion.span
                     key={i}
                     className="fp-letter"
-                    initial={{ opacity: 0, y: 50, scale: 0.3, rotate: -15 }}
+                    initial={reducedMotion ? false : mobile ? { opacity: 0, y: 12 } : { opacity: 0, y: 50, scale: 0.3, rotate: -15 }}
                     animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
                     transition={{
-                      type: "spring",
+                      type: mobile ? "tween" : "spring",
                       stiffness: 220,
                       damping: 12,
+                      duration: mobile ? 0.35 : undefined,
                       delay: 0.3 + i * 0.07,
                     }}
                   >
@@ -458,8 +596,8 @@ function FinalPage() {
                 ))}
                 <motion.span
                   className="fp-spark"
-                  animate={{ rotate: 360, scale: [1, 1.35, 1] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
+                  animate={reducedMotion ? { rotate: 0, scale: 1 } : mobile ? { scale: [1, 1.15, 1] } : { rotate: 360, scale: [1, 1.35, 1] }}
+                  transition={{ duration: mobile ? 4.5 : 4, repeat: reducedMotion ? 0 : Infinity, ease: "linear" }}
                 >
                   ✦
                 </motion.span>
@@ -547,48 +685,50 @@ function App() {
   };
 
   return (
-    <AnimatePresence mode="wait">
-      {loading ? (
-        <motion.div
-          key="loader"
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.8 }}
-        >
-          <Loader onComplete={handleLoaderComplete} />
-        </motion.div>
-      ) : (
-        <motion.div
-          key={currentPage}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          transition={{ duration: 0.7 }}
-        >
-          {currentPage === "welcome" && (
-            <Welcome onContinue={handleWelcomeContinue} />
-          )}
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence mode="wait">
+        {loading ? (
+          <motion.div
+            key="loader"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.8 }}
+          >
+            <Loader onComplete={handleLoaderComplete} />
+          </motion.div>
+        ) : (
+          <motion.div
+            key={currentPage}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.7 }}
+          >
+            {currentPage === "welcome" && (
+              <Welcome onContinue={handleWelcomeContinue} />
+            )}
 
-          {currentPage === "apology" && (
-            <Apology onContinue={handleApologyContinue} />
-          )}
+            {currentPage === "apology" && (
+              <Apology onContinue={handleApologyContinue} />
+            )}
 
-          {currentPage === "letter" && (
-            <Letter onContinue={handleLetterContinue} />
-          )}
+            {currentPage === "letter" && (
+              <Letter onContinue={handleLetterContinue} />
+            )}
 
-          {currentPage === "reasons" && (
-            <Reasons onContinue={handleReasonsContinue} />
-          )}
+            {currentPage === "reasons" && (
+              <Reasons onContinue={handleReasonsContinue} />
+            )}
 
-          {currentPage === "birthday" && (
-            <Gift onContinue={handleGiftContinue} />
-          )}
+            {currentPage === "birthday" && (
+              <Gift onContinue={handleGiftContinue} />
+            )}
 
-          {currentPage === "final" && <FinalPage />}
-        </motion.div>
-      )}
-    </AnimatePresence>
+            {currentPage === "final" && <FinalPage />}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MotionConfig>
   );
 }
 

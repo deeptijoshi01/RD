@@ -1,6 +1,8 @@
 
 import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import useIsMobile from "../hooks/useIsMobile";
+import createSeededRandom from "../utils/createSeededRandom";
 
 /* Reasons why I love you */
 
@@ -50,21 +52,25 @@ const stars = [
 
 function Reasons({ onContinue, name = "my favourite person" }) {
   const [current, setCurrent] = useState(0);
+  const reduce = useReducedMotion();
+  const mobile = useIsMobile();
 
   const last = reasons.length - 1;
   const finished = current === last;
 
   const sky = useMemo(
-    () =>
-      Array.from({ length: 70 }, (_, i) => ({
+    () => {
+      const random = createSeededRandom(23);
+      return Array.from({ length: mobile ? 28 : 70 }, (_, i) => ({
         id: i,
-        left: Math.random() * 100,
-        top: Math.random() * 100,
-        size: Math.random() * 2 + 1,
-        delay: Math.random() * 6,
-        dur: 3 + Math.random() * 4,
-      })),
-    []
+        left: random() * 100,
+        top: random() * 100,
+        size: random() * 2 + 1,
+        delay: random() * 6,
+        dur: 3 + random() * 4,
+      }));
+    },
+    [mobile]
   );
 
   const handleNext = () => {
@@ -294,10 +300,17 @@ function Reasons({ onContinue, name = "my favourite person" }) {
           }
         }
 
+        @media (max-width: 600px) {
+          .rs-heart circle[filter] {
+            filter: none !important;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
-          .rs-dot {
-            animation: none;
-            opacity: .5;
+          .rs *,
+          .rs::after {
+            animation: none !important;
+            transition-duration: .01ms !important;
           }
         }
       `}</style>
@@ -474,13 +487,14 @@ function Reasons({ onContinue, name = "my favourite person" }) {
                       fill="none"
                       stroke="#f6d9a0"
                       strokeWidth="1"
-                      animate={{
-                        r: [6, 14],
-                        opacity: [0.8, 0],
-                      }}
+                      animate={
+                        reduce
+                          ? { r: 6, opacity: 0.4 }
+                          : { r: [6, 14], opacity: [0.8, 0] }
+                      }
                       transition={{
                         duration: 2,
-                        repeat: Infinity,
+                        repeat: reduce ? 0 : Infinity,
                         ease: "easeOut",
                       }}
                     />

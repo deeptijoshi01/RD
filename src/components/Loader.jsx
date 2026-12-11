@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import useIsMobile from "../hooks/useIsMobile";
+import createSeededRandom from "../utils/createSeededRandom";
 
 /**
  * Constellation birthday loader (mobile first)
@@ -23,6 +25,7 @@ function Loader({
 }) {
   const [msg, setMsg] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  const mobile = useIsMobile();
 
   useEffect(() => {
     const drawEnd = duration - 2600;
@@ -59,16 +62,18 @@ function Loader({
   const seg = (drawEnd - drawStart) / N;
 
   const sky = useMemo(
-    () =>
-      Array.from({ length: 70 }, (_, i) => ({
+    () => {
+      const random = createSeededRandom(37);
+      return Array.from({ length: mobile ? 30 : 70 }, (_, i) => ({
         id: i,
-        top: Math.random() * 100,
-        left: Math.random() * 100,
-        size: 0.8 + Math.random() * 1.8,
-        delay: Math.random() * 6,
-        dur: 2.5 + Math.random() * 4,
-      })),
-    []
+        top: random() * 100,
+        left: random() * 100,
+        size: 0.8 + random() * 1.8,
+        delay: random() * 6,
+        dur: 2.5 + random() * 4,
+      }));
+    },
+    [mobile]
   );
 
   const heartPath =
@@ -280,6 +285,11 @@ function Loader({
 
         @media (min-width: 768px) {
           .cs-words { font-size: 16px; }
+        }
+        @media (max-width: 600px) {
+          .cs::after { display: none; }
+          .cs-line { filter: drop-shadow(0 0 1px rgba(226,194,125,.45)); }
+          .cs-star-core { filter: drop-shadow(0 0 2px rgba(247,232,194,.7)); }
         }
         @media (prefers-reduced-motion: reduce) {
           .cs, .cs * { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }

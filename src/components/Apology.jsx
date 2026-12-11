@@ -1,6 +1,7 @@
 
 import { useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import useIsMobile from "../hooks/useIsMobile";
 
 const EASE = [0.22, 0.61, 0.36, 1];
 
@@ -129,7 +130,8 @@ function ApologyRain({
   button = "There's more I want to say",
 }) {
   const reduce = useReducedMotion();
-  const drops = useMemo(() => makeDrops(26), []);
+  const mobile = useIsMobile();
+  const drops = useMemo(() => makeDrops(mobile ? 12 : 26), [mobile]);
   const lines = parseHeading(heading);
   const init = reduce ? false : "hidden";
 
@@ -520,6 +522,17 @@ function ApologyRain({
 
           .ar-note-text {
             font-size: 31px;
+          }
+        }
+
+        @media (max-width: 600px) {
+          .ar {
+            background-attachment: scroll;
+          }
+
+          .ar-mist {
+            filter: blur(24px);
+            opacity: 0.75;
           }
         }
 

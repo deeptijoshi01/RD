@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import useIsMobile from "../hooks/useIsMobile";
 
 const EASE = [0.22, 0.61, 0.36, 1];
 
@@ -94,7 +95,8 @@ function Letter({
   button = "A little more for you",
 }) {
   const reduce = useReducedMotion();
-  const embers = useMemo(() => makeEmbers(18), []);
+  const mobile = useIsMobile();
+  const embers = useMemo(() => makeEmbers(mobile ? 8 : 18), [mobile]);
 
   const [stage, setStage] = useState("envelope");
   const [opening, setOpening] = useState(false);
@@ -658,6 +660,12 @@ function Letter({
 
           .lt-sign {
             margin-top: 24px;
+          }
+        }
+
+        @media (max-width: 600px) {
+          .lt {
+            background-attachment: scroll;
           }
         }
 

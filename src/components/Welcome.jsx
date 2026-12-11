@@ -1,6 +1,7 @@
 
 import { useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import useIsMobile from "../hooks/useIsMobile";
 
 /**
  * Welcome screen — Dusk Dream aesthetic
@@ -132,7 +133,8 @@ function Welcome({
   footnote = "made with quiet care",
 }) {
   const reduce = useReducedMotion();
-  const stars = useMemo(() => makeStars(46), []);
+  const mobile = useIsMobile();
+  const stars = useMemo(() => makeStars(mobile ? 24 : 46), [mobile]);
 
   const eyebrowChars = [...eyebrow];
   const headingWords = parseHeading(heading);
@@ -458,6 +460,21 @@ function Welcome({
 
           .wl-body p {
             font-size: 23px;
+          }
+        }
+
+        @media (max-width: 600px) {
+          .wl {
+            background-attachment: scroll;
+          }
+
+          .wl-orb {
+            filter: blur(28px);
+          }
+
+          .wl-btn {
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
           }
         }
 

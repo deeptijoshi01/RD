@@ -1,5 +1,7 @@
 import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import useIsMobile from "../hooks/useIsMobile";
+import createSeededRandom from "../utils/createSeededRandom";
 
 const giftWebsite = "https://jai-janardan-auto-backup.vercel.app/";
 
@@ -95,38 +97,44 @@ const PAPER_COLORS = ["#f6d9a0", "#ff8fab", "#fff1d0", "#ffc2d1", "#d9b8ff", "#e
 
 function Gift({ onContinue, name = "you" }) {
   const [opened, setOpened] = useState(false);
+  const reduce = useReducedMotion();
+  const mobile = useIsMobile();
 
   const sky = useMemo(
-    () =>
-      Array.from({ length: 60 }, (_, i) => ({
+    () => {
+      const random = createSeededRandom(19);
+      return Array.from({ length: mobile ? 24 : 60 }, (_, i) => ({
         id: i,
-        left: Math.random() * 100,
-        top: Math.random() * 100,
-        size: Math.random() * 2 + 1,
-        delay: Math.random() * 6,
-        dur: 3 + Math.random() * 4,
-      })),
-    []
+        left: random() * 100,
+        top: random() * 100,
+        size: random() * 2 + 1,
+        delay: random() * 6,
+        dur: 3 + random() * 4,
+      }));
+    },
+    [mobile]
   );
 
   /* paper confetti that shoots up, then drifts down with gravity */
   const confetti = useMemo(
-    () =>
-      Array.from({ length: 44 }, (_, i) => ({
+    () => {
+      const random = createSeededRandom(29);
+      return Array.from({ length: mobile ? 22 : 44 }, (_, i) => ({
         id: i,
         heart: i % 9 === 0,
-        dx: (Math.random() - 0.5) * 300,
-        up: 120 + Math.random() * 170,
-        fall: 40 + Math.random() * 190,
-        w: 6 + Math.random() * 6,
-        h: 10 + Math.random() * 9,
+        dx: (random() - 0.5) * 300,
+        up: 120 + random() * 170,
+        fall: 40 + random() * 190,
+        w: 6 + random() * 6,
+        h: 10 + random() * 9,
         color: PAPER_COLORS[i % PAPER_COLORS.length],
-        spinX: 360 + Math.random() * 720,
-        spinZ: (Math.random() - 0.5) * 720,
-        dur: 2.6 + Math.random() * 1.6,
-        delay: 0.25 + Math.random() * 0.25,
-      })),
-    []
+        spinX: 360 + random() * 720,
+        spinZ: (random() - 0.5) * 720,
+        dur: 2.6 + random() * 1.6,
+        delay: 0.25 + random() * 0.25,
+      }));
+    },
+    [mobile]
   );
 
   return (
@@ -344,8 +352,18 @@ function Gift({ onContinue, name = "you" }) {
           .gf-stage { width: min(220px, 58vw); font-size: min(2.2px, .58vw); margin: 4px 0 0; }
           .gf-actions { margin-top: 14px; }
         }
+        @media (max-width: 600px) {
+          .gf-beam { filter: none; mix-blend-mode: normal; }
+          .gf-shadow { filter: blur(.35em); }
+          .gf-bowplane, .gf-heartsvg { filter: none; }
+          .gf-hit { touch-action: manipulation; }
+        }
         @media (prefers-reduced-motion: reduce) {
-          .gf-dot { animation: none; opacity: .5; }
+          .gf *, .gf::after {
+            animation: none !important;
+            transition-duration: .01ms !important;
+          }
+          .gf-dot { opacity: .5; }
         }
       `}</style>
 
@@ -399,9 +417,17 @@ function Gift({ onContinue, name = "you" }) {
             <motion.div
               className="gf-halo"
               initial={false}
-              animate={{ opacity: opened ? [0.6, 1, 0.75] : 0.25, scale: opened ? 1 : 0.8 }}
+              animate={
+                reduce
+                  ? { opacity: opened ? 0.75 : 0.25, scale: opened ? 1 : 0.8 }
+                  : mobile
+                    ? { opacity: opened ? 0.8 : 0.25, scale: opened ? 1 : 0.8 }
+                    : { opacity: opened ? [0.6, 1, 0.75] : 0.25, scale: opened ? 1 : 0.8 }
+              }
               transition={
-                opened
+                reduce
+                  ? { duration: 0 }
+                  : opened && !mobile
                   ? { duration: 3, repeat: Infinity, repeatType: "reverse" }
                   : { duration: 1 }
               }
@@ -410,10 +436,10 @@ function Gift({ onContinue, name = "you" }) {
               <motion.div
                 className="gf-rays"
                 initial={{ opacity: 0, rotate: 0 }}
-                animate={{ opacity: 1, rotate: 360 }}
+                animate={{ opacity: 1, rotate: reduce ? 0 : mobile ? 24 : 360 }}
                 transition={{
                   opacity: { duration: 1, delay: 0.3 },
-                  rotate: { duration: 40, repeat: Infinity, ease: "linear" },
+                  rotate: { duration: mobile ? 90 : 40, repeat: mobile || reduce ? 0 : Infinity, ease: "linear" },
                 }}
               />
             )}
@@ -424,21 +450,33 @@ function Gift({ onContinue, name = "you" }) {
             <div className="gf-origin">
               <motion.div
                 className="gf-float"
-                animate={opened ? { y: "0em" } : { y: ["0em", "-2.2em", "0em"] }}
+                animate={
+                  reduce || opened
+                    ? { y: "0em" }
+                    : mobile
+                      ? { y: ["0em", "-1em", "0em"] }
+                      : { y: ["0em", "-2.2em", "0em"] }
+                }
                 transition={
-                  opened
+                  reduce || opened
                     ? { duration: 0.4 }
-                    : { duration: 3.2, repeat: Infinity, ease: "easeInOut" }
+                    : { duration: mobile ? 4.5 : 3.2, repeat: Infinity, ease: "easeInOut" }
                 }
               >
                 <motion.div
                   className="gf-spin"
                   style={{ rotateX: -22 }}
-                  animate={{ rotateY: opened ? -22 : [-36, -14, -36] }}
+                  animate={
+                    opened || reduce
+                      ? { rotateY: -22 }
+                      : mobile
+                        ? { rotateY: [-28, -22, -28] }
+                        : { rotateY: [-36, -14, -36] }
+                  }
                   transition={
-                    opened
+                    opened || reduce
                       ? { duration: 1 }
-                      : { duration: 9, repeat: Infinity, ease: "easeInOut" }
+                      : { duration: mobile ? 14 : 9, repeat: Infinity, ease: "easeInOut" }
                   }
                 >
                   {/* body */}
@@ -515,12 +553,18 @@ function Gift({ onContinue, name = "you" }) {
                   transition={{ duration: 1.5, delay: 0.5, ease: [0.2, 0.8, 0.3, 1] }}
                 >
                   <motion.div
-                    animate={{ y: ["0em", "-2.4em", "0em"] }}
-                    transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+                    animate={
+                      reduce
+                        ? { y: "0em" }
+                        : mobile
+                          ? { y: ["0em", "-1.2em", "0em"] }
+                          : { y: ["0em", "-2.4em", "0em"] }
+                    }
+                    transition={{ duration: mobile ? 4.5 : 3, repeat: reduce ? 0 : Infinity, ease: "easeInOut", delay: 2 }}
                   >
                     <motion.div
-                      animate={{ rotateY: 360 }}
-                      transition={{ duration: 7, repeat: Infinity, ease: "linear" }}
+                      animate={{ rotateY: reduce ? 0 : 360 }}
+                      transition={{ duration: mobile ? 12 : 7, repeat: reduce ? 0 : Infinity, ease: "linear" }}
                     >
                       <svg className="gf-heartsvg" viewBox="0 0 24 24" aria-hidden="true">
                         <defs>
